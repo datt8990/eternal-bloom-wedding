@@ -32,7 +32,7 @@ export default function LocationSection() {
           borderRadius: 28,
           padding: 'clamp(20px, 3.5vw, 38px)',
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))',
           gap: 'clamp(22px, 4vw, 38px)',
           alignItems: 'center',
         }}

@@ -7,12 +7,11 @@ import {
   Images,
   MapPin,
   MessageCircleHeart,
-  CheckSquare,
 } from 'lucide-react';
 import { useWedding } from '../../context/WeddingContext';
 
 export default function FloatingNavRail() {
-  const { wedding, activeSection, scrollToSection, setRsvpOpen, scenePhase } = useWedding();
+  const { wedding, activeSection, scrollToSection, scenePhase } = useWedding();
 
   if (scenePhase !== 'world') return null;
 
@@ -77,30 +76,6 @@ export default function FloatingNavRail() {
             </button>
           );
         })}
-
-        <div style={{ width: 28, height: 1, background: 'var(--border-gold)', margin: '4px 0' }} />
-
-        <button
-          type="button"
-          onClick={() => setRsvpOpen(true)}
-          title="Xác nhận tham dự"
-          style={{
-            width: 60,
-            padding: '7px 4px',
-            borderRadius: 16,
-            border: '1px solid rgba(244, 217, 166, 0.5)',
-            background: 'rgba(212, 175, 114, 0.24)',
-            color: '#fff',
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            gap: 3,
-            cursor: 'pointer',
-          }}
-        >
-          <CheckSquare size={15} />
-          <span style={{ fontSize: '0.61rem', fontWeight: 600 }}>RSVP</span>
-        </button>
       </nav>
 
       {/* Mobile Bottom Dock */}
@@ -109,12 +84,12 @@ export default function FloatingNavRail() {
         className="floating-nav-mobile glass-panel"
         style={{
           position: 'fixed',
-          left: 12,
-          right: 12,
-          bottom: 12,
+          left: 10,
+          right: 10,
+          bottom: 10,
           zIndex: 40,
           borderRadius: 999,
-          padding: '8px 12px',
+          padding: '6px 10px',
           display: 'none',
           alignItems: 'center',
           justifyContent: 'space-around',
@@ -135,8 +110,8 @@ export default function FloatingNavRail() {
                   border: 'none',
                   background: active ? 'rgba(212, 175, 114, 0.22)' : 'transparent',
                   color: active ? 'var(--accent-gold-bright)' : 'var(--text-muted-dark)',
-                  borderRadius: 14,
-                  padding: '6px 10px',
+                  borderRadius: 12,
+                  padding: '5px 8px',
                   display: 'flex',
                   flexDirection: 'column',
                   alignItems: 'center',
@@ -144,28 +119,11 @@ export default function FloatingNavRail() {
                   cursor: 'pointer',
                 }}
               >
-                <Icon size={16} />
-                <span style={{ fontSize: '0.62rem' }}>{item.label}</span>
+                <Icon size={15} />
+                <span style={{ fontSize: '0.6rem', whiteSpace: 'nowrap' }}>{item.label}</span>
               </button>
             );
           })}
-
-        <button
-          type="button"
-          onClick={() => setRsvpOpen(true)}
-          style={{
-            border: '1px solid rgba(244, 217, 166, 0.6)',
-            background: 'linear-gradient(135deg, var(--accent-gold-bright), var(--accent-gold))',
-            color: '#24171a',
-            borderRadius: 999,
-            padding: '7px 14px',
-            fontSize: '0.72rem',
-            fontWeight: 600,
-            cursor: 'pointer',
-          }}
-        >
-          RSVP
-        </button>
       </nav>
 
       <style>{`

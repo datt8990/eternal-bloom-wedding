@@ -16,31 +16,31 @@ import {
 } from 'lucide-react';
 import { useWedding } from '../../context/WeddingContext';
 import PlatformNavbar from './PlatformNavbar';
-import { TEMPLATE_CATEGORIES } from '../../config/weddings';
+import { DEFAULT_WEDDINGS, TEMPLATE_CATEGORIES } from '../../config/weddings';
 
 const ROTATING_OCCASIONS = ['đám cưới 3D', 'lễ đính hôn', 'báo hỷ', 'ngày trọng đại'];
 
 const FAQS = [
   {
     q: 'Khách mời mở link thiệp có cần đăng nhập hoặc cài app không?',
-    a: 'Hoàn toàn không. Khách mời chỉ cần bấm vào đường link bạn gửi qua Zalo, Messenger hoặc quét mã QR là xem được ngay phong thư 3D, bản đồ Google Maps, lịch cưới và gửi xác nhận tham dự.',
+    a: 'Hoàn toàn không. Khách mời chỉ cần bấm vào đường link riêng bạn gửi qua Zalo, Messenger hoặc quét mã QR là xem được ngay lời mời đích danh kèm phong thư 3D, bản đồ Google Maps và lịch cưới.',
   },
   {
-    q: 'Tôi có thể tự đổi ảnh, nhạc MP3, vị trí Google Maps và QR ngân hàng không?',
-    a: 'Có. Bạn có thể chọn bất kỳ mẫu nào để tự nhập tên cô dâu chú rể, ngày giờ, tải ảnh cưới, đổi nhạc nền, ghim vị trí sảnh tiệc trên Google Maps và gắn mã VietQR mừng cưới của hai bên gia đình.',
+    q: 'Tôi có thể tự đổi ảnh, nhạc MP3, vị trí Google Maps và xuất link từng người không?',
+    a: 'Có. Bạn có thể chọn bất kỳ mẫu nào để tự nhập tên cô dâu chú rể, ngày giờ, tải ảnh cưới hoặc nhạc riêng, xuất link riêng cho Bạn A, Bạn B, Bạn C và gắn mã VietQR mừng cưới.',
   },
   {
-    q: 'Khách xác nhận tham dự (RSVP) xong có nhận được Email xác nhận không?',
-    a: 'Có. Khi khách để lại Email trong form RSVP, hệ thống tạo mã xác nhận riêng kèm link chỉ đường Google Maps và gửi thư mời xác nhận (hỗ trợ Resend API trên Vercel hoặc EmailJS).',
+    q: 'Bản thiệp tôi tạo có bị lẫn sang tài khoản hoặc kho mẫu của người khác không?',
+    a: 'Không. Mỗi tài khoản quản lý danh sách thiệp và file nhạc tải lên trong không gian riêng biệt, hoàn toàn tách rời với Kho mẫu chung của hệ thống.',
   },
   {
-    q: 'Thiệp cưới 3D mở trên điện thoại có nặng hoặc giật lag không?',
-    a: 'Hệ thống WebGL2 tự động giảm mật độ cánh hoa và tối ưu độ phân giải trên thiết bị di động, đồng thời có chế độ dự phòng mượt mà nếu trình duyệt không hỗ trợ WebGL.',
+    q: 'Thiệp cưới 3D mở trên điện thoại và máy tính có mượt không?',
+    a: 'Hệ thống WebGL2 tự động tối ưu hiển thị toàn màn hình máy tính lẫn khung di động mượt mà, tương thích tốt mọi trình duyệt hiện đại.',
   },
 ];
 
 export default function LandingHome() {
-  const { registry, navigateTo, platformTheme, openCreatorWithTemplate } = useWedding();
+  const { navigateTo, platformTheme, openCreatorWithTemplate } = useWedding();
   const [wordIdx, setWordIdx] = useState(0);
   const [filterCat, setFilterCat] = useState('Tất cả');
   const [openFaq, setOpenFaq] = useState(0);
@@ -58,7 +58,7 @@ export default function LandingHome() {
   const textMuted = isDark ? '#b4a8ae' : '#665a5e';
   const borderCol = isDark ? 'rgba(255,255,255,0.09)' : 'rgba(24,20,22,0.08)';
 
-  const templates = Object.values(registry);
+  const templates = Object.values(DEFAULT_WEDDINGS);
   const categories = TEMPLATE_CATEGORIES;
   const filteredTemplates =
     filterCat === 'Tất cả' ? templates : templates.filter((t) => t.category === filterCat);
@@ -74,8 +74,8 @@ export default function LandingHome() {
           margin: '0 auto',
           padding: 'clamp(40px, 6vw, 76px) 20px 56px',
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(310px, 1fr))',
-          gap: 44,
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 290px), 1fr))',
+          gap: 'clamp(26px, 4vw, 44px)',
           alignItems: 'center',
         }}
       >
@@ -122,8 +122,8 @@ export default function LandingHome() {
           </h1>
 
           <p style={{ fontSize: '1.02rem', color: textMuted, lineHeight: 1.7, maxWidth: 520, marginBottom: 14 }}>
-            Giải pháp tạo thiệp cưới tương tác 3D &amp; thiệp giấy mỹ thuật online chỉ qua một đường link Zalo — tích hợp
-            Google Maps, đồng hồ đếm ngược, VietQR mừng cưới và xác nhận RSVP gửi Email tự động.
+            Giải pháp tạo thiệp cưới tương tác 3D &amp; thiệp giấy mỹ thuật online qua từng đường link Zalo riêng biệt — tích hợp
+            Google Maps, đồng hồ đếm ngược, VietQR mừng cưới và xuất URL cá nhân hóa cho từng khách mời.
           </p>
 
           <p style={{ fontSize: '0.88rem', fontWeight: 500, color: textMain, marginBottom: 26 }}>
@@ -175,11 +175,12 @@ export default function LandingHome() {
 
         {/* Right: Staggered Interactive Card Collage */}
         <div
+          className="landing-hero-collage"
           style={{
             position: 'relative',
             display: 'grid',
             gridTemplateColumns: 'repeat(2, 1fr)',
-            gap: 14,
+            gap: 'clamp(8px, 2vw, 14px)',
             transform: 'perspective(1100px) rotateY(-4deg)',
           }}
         >
@@ -189,6 +190,9 @@ export default function LandingHome() {
               type="button"
               onClick={() => navigateTo('invite', { slug: tpl.slug, preview: true })}
               style={{
+                display: 'block',
+                width: '100%',
+                minWidth: 0,
                 padding: 0,
                 border: `1px solid ${borderCol}`,
                 borderRadius: 18,
@@ -202,7 +206,7 @@ export default function LandingHome() {
               }}
             >
               <div style={{ position: 'relative', aspectRatio: '3 / 4' }}>
-                <img src={tpl.heroPhoto} alt={tpl.templateName} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                <img src={tpl.heroPhoto} alt={tpl.templateName} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center 20%', display: 'block' }} />
                 <div
                   style={{
                     position: 'absolute',
@@ -387,7 +391,7 @@ export default function LandingHome() {
           </div>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 22 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 255px), 1fr))', gap: 22 }}>
           {filteredTemplates.map((tpl) => (
             <div
               key={tpl.slug}
@@ -402,7 +406,7 @@ export default function LandingHome() {
               }}
             >
               <div style={{ position: 'relative', aspectRatio: '4 / 5', overflow: 'hidden' }}>
-                <img src={tpl.heroPhoto} alt={tpl.templateName} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                <img src={tpl.heroPhoto} alt={tpl.templateName} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center 20%', display: 'block' }} />
                 <div style={{ position: 'absolute', top: 12, left: 12, right: 12, display: 'flex', justifyContent: 'space-between' }}>
                   <span style={{ padding: '4px 10px', borderRadius: 999, background: 'rgba(18,12,15,0.72)', backdropFilter: 'blur(6px)', color: '#fff', fontSize: '0.7rem', fontWeight: 600 }}>
                     {tpl.category || 'Cinematic 3D'}
@@ -476,7 +480,7 @@ export default function LandingHome() {
             borderRadius: 28,
             padding: 'clamp(26px, 4vw, 48px)',
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))',
             gap: 36,
             alignItems: 'center',
           }}
@@ -493,7 +497,7 @@ export default function LandingHome() {
               {[
                 { step: 'Bước 1', title: 'Chọn mẫu thiệp yêu thích', desc: 'Lựa chọn từ phong cách Be tối giản Hàn Quốc, Nhung Đỏ cổ điển hoặc Vườn Hoa 3D.' },
                 { step: 'Bước 2', title: 'Nhập thông tin & hình ảnh', desc: 'Điền tên cô dâu chú rể, ngày cưới (lịch âm/dương), ảnh cưới, Google Maps và VietQR.' },
-                { step: 'Bước 3', title: 'Xuất link & gửi cho khách mời', desc: 'Copy đường link thiệp hoặc tải mã QR gửi qua Zalo, Messenger và theo dõi RSVP.' },
+                { step: 'Bước 3', title: 'Xuất link & gửi cho từng khách', desc: 'Tạo URL riêng cho Bạn A, Bạn B, Bạn C hoặc tải mã QR gửi qua Zalo, Messenger.' },
               ].map((s) => (
                 <div key={s.step} style={{ display: 'flex', gap: 14, alignItems: 'flex-start' }}>
                   <span
@@ -577,14 +581,14 @@ export default function LandingHome() {
           <p style={{ color: textMuted, marginTop: 6 }}>Tạo thử miễn phí — Chỉ thanh toán khi bạn thực sự ưng ý</p>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 20 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 255px), 1fr))', gap: 20 }}>
           {[
             {
               name: 'Gói Miễn Phí',
               price: '0đ',
               oldPrice: '',
               badge: '',
-              features: ['1 mẫu thiệp Be tối giản', 'Tối đa 10 ảnh cưới', 'RSVP xác nhận tham dự', 'Chỉ đường Google Maps', 'Sổ lưu bút lời chúc'],
+              features: ['1 mẫu thiệp Be tối giản', 'Tối đa 10 ảnh cưới', 'Xuất link riêng Bạn A, B, C', 'Chỉ đường Google Maps', 'Sổ lưu bút lời chúc'],
               highlight: false,
             },
             {
@@ -592,7 +596,7 @@ export default function LandingHome() {
               price: '169.000đ',
               oldPrice: '299.000đ',
               badge: 'Phổ biến nhất',
-              features: ['Mở khóa tất cả mẫu phẳng & cổ điển', 'Tải tối đa 50 ảnh & nhạc MP3 riêng', 'Tích hợp VietQR Mừng Cưới', 'Xóa watermark bản quyền', 'Xuất danh sách RSVP ra Excel/CSV'],
+              features: ['Mở khóa toàn bộ 18 mẫu thiết kế', 'Tải tối đa 50 ảnh & nhạc MP3 riêng', 'Tích hợp VietQR Mừng Cưới', 'Xóa watermark bản quyền', 'Xuất link hàng loạt kèm mã QR'],
               highlight: true,
             },
             {
@@ -600,7 +604,7 @@ export default function LandingHome() {
               price: '269.000đ',
               oldPrice: '499.000đ',
               badge: 'Full WebGL2 3D',
-              features: ['Full phong thư dấu sáp 3D & Vườn hoa WebGL2', 'Tải 100 ảnh chất lượng cao CDN', 'Gửi Email xác nhận RSVP tự động', 'Tùy chỉnh toàn bộ màu sắc & lịch trình', 'Hỗ trợ tên miền riêng & lưu trữ 5 năm'],
+              features: ['Full phong thư dấu sáp 3D & Độc Bản', 'Tải 100 ảnh chất lượng cao CDN', 'Không gian tài khoản quản lý riêng', 'Tùy chỉnh toàn bộ màu sắc & lịch trình', 'Hỗ trợ tên miền riêng & lưu trữ 5 năm'],
               highlight: false,
             },
           ].map((tier) => (
@@ -722,7 +726,7 @@ export default function LandingHome() {
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, color: textMain, fontWeight: 700 }}>
             <Sparkles size={16} style={{ color: '#e84c61' }} /> EternalLove 3D Studio
           </div>
-          <div>Nền tảng thiệp cưới điện tử 3D · RSVP thông minh · VietQR mừng cưới · Google Maps</div>
+          <div>Nền tảng thiệp cưới điện tử 3D · 18 Concept Độc Bản · VietQR mừng cưới · Google Maps</div>
         </div>
       </footer>
     </div>

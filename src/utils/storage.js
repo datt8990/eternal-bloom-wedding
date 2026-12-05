@@ -7,6 +7,73 @@ const KEY_PREFIX = 'eb_cms_v2_';
 const DB_NAME = 'EternalBloomStudioDB';
 const DB_STORE = 'weddings';
 const MUSIC_STORE = 'custom_music';
+export const DEFAULT_ACCOUNT_ID = 'acct-default';
+export const DEFAULT_ACCOUNT_LABEL = 'Tài khoản của tôi';
+
+export function getActiveAccountId() {
+  try {
+    return localStorage.getItem(`${KEY_PREFIX}active_account_id`) || DEFAULT_ACCOUNT_ID;
+  } catch {
+    return DEFAULT_ACCOUNT_ID;
+  }
+}
+
+export function setActiveAccountId(accountId) {
+  const nextId = (accountId || DEFAULT_ACCOUNT_ID).trim() || DEFAULT_ACCOUNT_ID;
+  try {
+    localStorage.setItem(`${KEY_PREFIX}active_account_id`, nextId);
+  } catch {}
+  return nextId;
+}
+
+export function loadKnownAccounts() {
+  const fallback = [{ id: DEFAULT_ACCOUNT_ID, name: DEFAULT_ACCOUNT_LABEL, createdAt: '2026-01-01T00:00:00Z' }];
+  try {
+    const raw = localStorage.getItem(`${KEY_PREFIX}accounts_list`);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        if (!parsed.some((a) => a.id === DEFAULT_ACCOUNT_ID)) {
+          return [fallback[0], ...parsed];
+        }
+        return parsed;
+      }
+    }
+  } catch {}
+  return fallback;
+}
+
+export function upsertKnownAccount(displayName) {
+  const cleanName = String(displayName || '').trim();
+  const current = loadKnownAccounts();
+  if (!cleanName) {
+    return { account: current[0], accounts: current };
+  }
+  const existing = current.find((a) => a.name.toLowerCase() === cleanName.toLowerCase());
+  if (existing) {
+    setActiveAccountId(existing.id);
+    return { account: existing, accounts: current };
+  }
+  const slugPart =
+    cleanName
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/đ/g, 'd')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '') || 'user';
+  const account = {
+    id: `acct-${slugPart}-${Math.random().toString(36).slice(2, 6)}`,
+    name: cleanName,
+    createdAt: new Date().toISOString(),
+  };
+  const accounts = [...current, account];
+  try {
+    localStorage.setItem(`${KEY_PREFIX}accounts_list`, JSON.stringify(accounts));
+  } catch {}
+  setActiveAccountId(account.id);
+  return { account, accounts };
+}
 
 function openDB() {
   return new Promise((resolve, reject) => {
@@ -29,7 +96,8 @@ function openDB() {
   });
 }
 
-export async function loadCustomMusicTracks() {
+export async function loadCustomMusicTracks(accountId = getActiveAccountId()) {
+  const activeAcct = accountId || DEFAULT_ACCOUNT_ID;
   const tracks = [];
   try {
     const db = await openDB();
@@ -50,11 +118,17 @@ export async function loadCustomMusicTracks() {
       });
     }
   } catch {}
-  return tracks.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+  return tracks
+    .filter((t) => (t.ownerId || DEFAULT_ACCOUNT_ID) === activeAcct)
+    .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
 }
 
-export async function saveCustomMusicTrack(track) {
-  const item = { ...track, createdAt: track.createdAt || new Date().toISOString() };
+export async function saveCustomMusicTrack(track, accountId = getActiveAccountId()) {
+  const item = {
+    ...track,
+    ownerId: track.ownerId || accountId || DEFAULT_ACCOUNT_ID,
+    createdAt: track.createdAt || new Date().toISOString(),
+  };
   try {
     const db = await openDB();
     await new Promise((resolve) => {
@@ -105,19 +179,44 @@ export async function idbGetAllWeddings() {
   }
 }
 
+export async function idbGetWeddingBySlug(slug) {
+  if (!slug) return null;
+  try {
+    const db = await openDB();
+    const idbItem = await new Promise((resolve) => {
+      const tx = db.transaction(DB_STORE, 'readonly');
+      const req = tx.objectStore(DB_STORE).get(slug);
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => resolve(null);
+    });
+    if (idbItem) return mergeWithWeddingDefaults(idbItem);
+  } catch {}
+  try {
+    const raw = localStorage.getItem(`${KEY_PREFIX}wedding_${slug}`);
+    if (raw) return mergeWithWeddingDefaults(JSON.parse(raw));
+  } catch {}
+  return null;
+}
+
 export async function idbSaveWedding(weddingData) {
+  const payload = {
+    ...weddingData,
+    ownerId: weddingData.ownerId || (DEFAULT_WEDDINGS[weddingData.slug] ? null : getActiveAccountId()),
+    updatedAt: new Date().toISOString(),
+  };
   try {
     const db = await openDB();
     await new Promise((resolve, reject) => {
       const tx = db.transaction(DB_STORE, 'readwrite');
-      tx.objectStore(DB_STORE).put({ ...weddingData, updatedAt: new Date().toISOString() });
+      tx.objectStore(DB_STORE).put(payload);
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
     });
   } catch {}
   try {
-    localStorage.setItem(`${KEY_PREFIX}wedding_${weddingData.slug}`, JSON.stringify(weddingData));
+    localStorage.setItem(`${KEY_PREFIX}wedding_${payload.slug}`, JSON.stringify(payload));
   } catch {}
+  return payload;
 }
 
 export async function idbDeleteWedding(slug) {
@@ -136,7 +235,7 @@ export async function idbDeleteWedding(slug) {
 }
 
 function mergeWithWeddingDefaults(item) {
-  const base = DEFAULT_WEDDINGS[item.slug] || DEFAULT_WEDDINGS['minh-anh-quoc-bao'];
+  const base = DEFAULT_WEDDINGS[item.baseTemplateSlug || item.slug] || DEFAULT_WEDDINGS['minh-anh-quoc-bao'];
   const hasRealAudio = Array.isArray(item.music) && item.music.some((m) => Boolean(m.audioUrl || m.youtubeId));
   return {
     ...structuredClone(base),
@@ -158,25 +257,53 @@ function mergeWithWeddingDefaults(item) {
   };
 }
 
-export async function loadAllWeddingsRegistry() {
-  const registry = {};
-  Object.entries(DEFAULT_WEDDINGS).forEach(([slug, data]) => {
-    registry[slug] = structuredClone(data);
-  });
-
+function collectRawStoredWeddings() {
+  const items = [];
   try {
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
       if (k && k.startsWith(`${KEY_PREFIX}wedding_`)) {
         const parsed = JSON.parse(localStorage.getItem(k));
-        if (parsed?.slug) registry[parsed.slug] = mergeWithWeddingDefaults(parsed);
+        if (parsed?.slug) items.push(parsed);
       }
     }
   } catch {}
+  return items;
+}
 
+export async function loadAccountWeddings(accountId = getActiveAccountId()) {
+  const activeAcct = accountId || DEFAULT_ACCOUNT_ID;
+  const map = {};
+  const lsItems = collectRawStoredWeddings();
   const idbItems = await idbGetAllWeddings();
-  idbItems.forEach((item) => {
-    if (item?.slug) registry[item.slug] = mergeWithWeddingDefaults(item);
+  [...lsItems, ...idbItems].forEach((item) => {
+    if (!item?.slug) return;
+    const isCustomUserWedding = Boolean(item.isClientCreated || item.ownerId || !DEFAULT_WEDDINGS[item.slug]);
+    if (!isCustomUserWedding) return;
+    const itemOwner = item.ownerId || DEFAULT_ACCOUNT_ID;
+    if (itemOwner === activeAcct) {
+      map[item.slug] = mergeWithWeddingDefaults(item);
+    }
+  });
+  return Object.values(map).sort((a, b) => (b.updatedAt || b.createdAt || '').localeCompare(a.updatedAt || a.createdAt || ''));
+}
+
+export async function loadAllWeddingsRegistry(accountId = getActiveAccountId()) {
+  const activeAcct = accountId || DEFAULT_ACCOUNT_ID;
+  const registry = {};
+  Object.entries(DEFAULT_WEDDINGS).forEach(([slug, data]) => {
+    registry[slug] = structuredClone(data);
+  });
+
+  const lsItems = collectRawStoredWeddings();
+  const idbItems = await idbGetAllWeddings();
+  [...lsItems, ...idbItems].forEach((item) => {
+    if (!item?.slug) return;
+    const isDefault = Boolean(DEFAULT_WEDDINGS[item.slug]);
+    const itemOwner = item.ownerId || DEFAULT_ACCOUNT_ID;
+    if ((isDefault && !item.ownerId) || itemOwner === activeAcct) {
+      registry[item.slug] = mergeWithWeddingDefaults(item);
+    }
   });
 
   return registry;
@@ -381,22 +508,59 @@ export function persistWishesList(slug, list) {
   } catch {}
 }
 
+export function getGuestNameFromUrl(search = typeof window !== 'undefined' ? window.location.search : '') {
+  try {
+    const params = new URLSearchParams(search);
+    const val = params.get('to') || params.get('guest') || '';
+    return val.trim();
+  } catch {
+    return '';
+  }
+}
+
 export function encodeWeddingShareHash(customData) {
   try {
+    const leadTrack = Array.isArray(customData.music) ? customData.music[0] : null;
     const minimal = {
       t: customData.themeId,
-      b: customData.couple.bride,
-      g: customData.couple.groom,
-      bf: customData.couple.brideFull,
-      gf: customData.couple.groomFull,
-      i: customData.couple.initials,
-      d: customData.date.iso,
-      dd: customData.date.display,
-      rn: customData.venue.receptionName,
-      ra: customData.venue.receptionAddress,
-      lat: customData.venue.lat,
-      lng: customData.venue.lng,
-      q: customData.couple.quote,
+      s: customData.slug,
+      bs: customData.baseTemplateSlug || '',
+      b: customData.couple?.bride,
+      g: customData.couple?.groom,
+      bf: customData.couple?.brideFull,
+      gf: customData.couple?.groomFull,
+      i: customData.couple?.initials,
+      bp: customData.couple?.brideParents,
+      gp: customData.couple?.groomParents,
+      bt: customData.couple?.brideTitle || '',
+      gt: customData.couple?.groomTitle || '',
+      sf: Boolean(customData.couple?.showFamilyOrder),
+      d: customData.date?.iso,
+      dd: customData.date?.display,
+      dl: customData.date?.lunarDate || '',
+      dw: customData.date?.dayOfWeek || '',
+      rt: customData.date?.receptionTime || '',
+      ct: customData.date?.ceremonyTime || '',
+      rn: customData.venue?.receptionName,
+      ra: customData.venue?.receptionAddress,
+      cn: customData.venue?.ceremonyName || '',
+      ca: customData.venue?.ceremonyAddress || '',
+      lat: customData.venue?.lat,
+      lng: customData.venue?.lng,
+      q: customData.couple?.quote,
+      hp: (() => {
+        const hp = customData.heroPhoto || customData.media?.heroPhoto || '';
+        return hp && !String(hp).startsWith('data:') ? hp : '';
+      })(),
+      m: leadTrack
+        ? {
+            t: leadTrack.title,
+            a: leadTrack.artist,
+            y: leadTrack.youtubeId || '',
+            p: leadTrack.synthPreset || '',
+            u: leadTrack.audioUrl && !String(leadTrack.audioUrl).startsWith('data:') ? leadTrack.audioUrl : '',
+          }
+        : null,
     };
     return btoa(unescape(encodeURIComponent(JSON.stringify(minimal))));
   } catch {
@@ -413,4 +577,20 @@ export function decodeWeddingShareHash() {
   } catch {
     return null;
   }
+}
+
+export function buildGuestInviteUrl(weddingData, guestName = '', usePortableStudio = false) {
+  const origin = typeof window !== 'undefined' ? window.location.origin : '';
+  const slug = encodeURIComponent(weddingData?.slug || 'minh-anh-quoc-bao');
+  const params = new URLSearchParams();
+  if (usePortableStudio && weddingData) {
+    const hash = encodeWeddingShareHash(weddingData);
+    if (hash) params.set('studio', hash);
+  }
+  const cleanGuest = String(guestName || '').trim();
+  if (cleanGuest) {
+    params.set('to', cleanGuest);
+  }
+  const query = params.toString();
+  return `${origin}/invite/${slug}${query ? `?${query}` : ''}`;
 }

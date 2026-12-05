@@ -43,7 +43,7 @@ export default function StoryTimelineSection() {
                 borderRadius: 26,
                 padding: 'clamp(18px, 3vw, 32px)',
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 250px), 1fr))',
                 gap: 'clamp(20px, 4vw, 40px)',
                 alignItems: 'center',
               }}

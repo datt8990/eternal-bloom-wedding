@@ -12,7 +12,6 @@ import StoryTimelineSection from './components/ui/StoryTimelineSection';
 import GallerySection from './components/ui/GallerySection';
 import LocationSection from './components/ui/LocationSection';
 import { GiftAndVietQRSection, VirtualGiftModal } from './components/ui/GiftAndVietQRSection';
-import { RsvpInlineSection, RsvpModal } from './components/ui/RsvpModalAndSection';
 import GuestWishesSection from './components/ui/GuestWishesSection';
 import ThankYouSection from './components/ui/ThankYouSection';
 import GuestBottomInteractionBar from './components/ui/GuestBottomInteractionBar';
@@ -24,6 +23,7 @@ import TemplatesCatalogPage from './components/platform/TemplatesCatalogPage';
 import MusicLibraryPage from './components/platform/MusicLibraryPage';
 import PricingPage from './components/platform/PricingPage';
 import QuickCreatorModal from './components/platform/QuickCreatorModal';
+import MyWorkspaceModal from './components/platform/MyWorkspaceModal';
 
 function WeddingExperienceShell() {
   const {
@@ -54,7 +54,6 @@ function WeddingExperienceShell() {
       'gallery',
       'location',
       'gift-box',
-      'rsvp',
       'wishes',
       'thankyou',
     ];
@@ -104,8 +103,9 @@ function WeddingExperienceShell() {
         {routePage === 'home' && <LandingHome />}
         {routePage === 'templates' && <TemplatesCatalogPage />}
         {routePage === 'music' && <MusicLibraryPage />}
-        {routePage === 'pricing' && <PricingPage />}
+        <PricingPage />
         <QuickCreatorModal />
+        <MyWorkspaceModal />
       </>
     );
   }
@@ -125,6 +125,7 @@ function WeddingExperienceShell() {
 
         {scenePhase === 'world' && (
           <main
+            className="wedding-main-content"
             style={{
               position: 'relative',
               zIndex: 10,
@@ -140,16 +141,15 @@ function WeddingExperienceShell() {
             {vis.gallery !== false && <GallerySection />}
             {vis.location !== false && <LocationSection />}
             {vis.giftBox !== false && <GiftAndVietQRSection />}
-            <RsvpInlineSection />
             {vis.wishes !== false && <GuestWishesSection />}
             <ThankYouSection />
           </main>
         )}
 
         <GuestBottomInteractionBar />
-        <RsvpModal />
         <VirtualGiftModal />
         <QuickCreatorModal />
+        <MyWorkspaceModal />
 
         <style>{`
           @keyframes fadeInWorld {

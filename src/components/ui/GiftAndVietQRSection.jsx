@@ -111,7 +111,7 @@ export function GiftAndVietQRSection() {
         </p>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: 22, maxWidth: 740, margin: '0 auto 24px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 250px), 1fr))', gap: 22, maxWidth: 740, margin: '0 auto 24px' }}>
         <BankQRCard account={wedding.bankAccounts?.groom} isLight={isLight} />
         <BankQRCard account={wedding.bankAccounts?.bride} isLight={isLight} />
       </div>

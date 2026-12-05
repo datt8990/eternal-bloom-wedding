@@ -116,6 +116,73 @@ const COVER_FINISHES = {
     darkEnvelope: true,
     motif: 'classic',
   },
+  'sunset-cinema': {
+    coverBg: 'linear-gradient(155deg, #4b1d14 0%, #2e110c 55%, #1d0906 100%)',
+    inkColor: '#fff2e4',
+    subInkColor: 'rgba(255, 214, 176, 0.82)',
+    stitchColor: 'rgba(245, 168, 96, 0.45)',
+    waxBg: 'radial-gradient(circle at 32% 30%, #ffb876 0%, #d46b38 54%, #8c3416 100%)',
+    waxTextCol: '#fff8ec',
+    outerBackdrop: '#1a0a07',
+    darkEnvelope: true,
+    motif: 'classic',
+  },
+  'indochine-jade': {
+    coverBg: 'linear-gradient(155deg, #12382e 0%, #0b241d 55%, #061611 100%)',
+    inkColor: '#fcf3dc',
+    subInkColor: 'rgba(245, 216, 143, 0.85)',
+    stitchColor: 'rgba(218, 179, 100, 0.5)',
+    waxBg: 'radial-gradient(circle at 32% 30%, #f5d88f 0%, #c69642 54%, #825b19 100%)',
+    waxTextCol: '#0d261f',
+    outerBackdrop: '#071713',
+    darkEnvelope: true,
+    motif: 'song-phung',
+    sealSymbol: '囍',
+  },
+  'obsidian-nocturne': {
+    coverBg: 'linear-gradient(155deg, #1b1b22 0%, #101015 58%, #07070a 100%)',
+    inkColor: '#faf6ec',
+    subInkColor: 'rgba(223, 209, 180, 0.78)',
+    stitchColor: 'rgba(223, 209, 180, 0.4)',
+    waxBg: 'radial-gradient(circle at 32% 30%, #f7ebd2 0%, #cbb486 54%, #836d45 100%)',
+    waxTextCol: '#121218',
+    outerBackdrop: '#050507',
+    darkEnvelope: true,
+    motif: 'classic',
+  },
+  'midnight-vinyl': {
+    coverBg: 'linear-gradient(155deg, #3f241c 0%, #271611 58%, #180c09 100%)',
+    inkColor: '#fcf1e2',
+    subInkColor: 'rgba(247, 202, 152, 0.8)',
+    stitchColor: 'rgba(219, 150, 91, 0.46)',
+    waxBg: 'radial-gradient(circle at 32% 30%, #f5b880 0%, #c25c3a 54%, #7a2915 100%)',
+    waxTextCol: '#fff7eb',
+    outerBackdrop: '#130b09',
+    darkEnvelope: true,
+    motif: 'classic',
+  },
+  'coastal-boarding': {
+    coverBg: 'linear-gradient(155deg, #ffffff 0%, #eef6fc 55%, #dbeaf8 100%)',
+    inkColor: '#153452',
+    subInkColor: '#436e96',
+    stitchColor: 'rgba(43, 108, 176, 0.35)',
+    waxBg: 'radial-gradient(circle at 32% 30%, #4d90d6 0%, #1c538a 54%, #103256 100%)',
+    waxTextCol: '#fff8de',
+    outerBackdrop: '#e3eff9',
+    darkEnvelope: false,
+    motif: 'classic',
+  },
+  'lavender-moonlight': {
+    coverBg: 'linear-gradient(155deg, #271e40 0%, #19132b 58%, #0f0a1c 100%)',
+    inkColor: '#faf5ff',
+    subInkColor: 'rgba(216, 204, 242, 0.82)',
+    stitchColor: 'rgba(201, 178, 236, 0.44)',
+    waxBg: 'radial-gradient(circle at 32% 30%, #ebceff 0%, #9b78cf 54%, #614191 100%)',
+    waxTextCol: '#fff9ff',
+    outerBackdrop: '#100b1c',
+    darkEnvelope: true,
+    motif: 'classic',
+  },
   default: {
     coverBg: 'linear-gradient(155deg, #fcf7ef 0%, #f3eadc 55%, #eadcc9 100%)',
     inkColor: '#3a2428',
@@ -131,7 +198,7 @@ const COVER_FINISHES = {
 
 // Tactile 3D Luxury Stationery Cover (matches ZenLove leather/cotton embossed wax-seal opening)
 export default function OpeningOverlay() {
-  const { wedding, theme, scenePhase, openInvitation, isTemplatePreview, desktopViewportMode } = useWedding();
+  const { wedding, theme, scenePhase, openInvitation, isTemplatePreview, desktopViewportMode, guestName } = useWedding();
   const [tilt, setTilt] = useState({ rx: 0, ry: 0, gx: 50, gy: 35 });
 
   if (scenePhase === 'world') return null;
@@ -290,23 +357,12 @@ export default function OpeningOverlay() {
           }}
         />
 
-        {/* Top Header on Envelope Flap */}
-        <div style={{ position: 'relative', zIndex: 2, textAlign: 'center', marginTop: '4vh' }}>
-          <p
-            style={{
-              fontSize: '0.72rem',
-              letterSpacing: '0.32em',
-              textTransform: 'uppercase',
-              color: subInkColor,
-              marginBottom: 14,
-            }}
-          >
-            {topLabel}
-          </p>
+        {/* Top Couple Monogram Header on Envelope Flap */}
+        <div style={{ position: 'relative', zIndex: 2, textAlign: 'center', marginTop: '4.5vh' }}>
           <h1
             className="font-script"
             style={{
-              fontSize: 'clamp(2.25rem, 5vw, 3.05rem)',
+              fontSize: 'clamp(2.35rem, 5.2vw, 3.15rem)',
               fontWeight: 600,
               color: inkColor,
               lineHeight: 1.15,
@@ -431,12 +487,14 @@ export default function OpeningOverlay() {
             <p
               className="font-script"
               style={{
-                fontSize: '1.75rem',
+                fontSize: 'clamp(1.85rem, 3.6vw, 2.2rem)',
                 color: inkColor,
-                marginTop: 4,
+                marginTop: 6,
+                textAlign: 'center',
+                lineHeight: 1.2,
               }}
             >
-              Quý Khách · {wedding.date.display}
+              {guestName || 'Quý Khách'}
             </p>
           </div>
 

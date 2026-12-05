@@ -4,7 +4,15 @@ import { DEFAULT_WEDDINGS, getActiveWeddingSlug } from '../config/weddings';
 import { WEDDING_MUSIC_LIBRARY } from '../config/musicLibrary';
 import { audioEngine } from '../utils/audioEngine';
 import {
+  DEFAULT_ACCOUNT_ID,
+  getActiveAccountId,
+  setActiveAccountId,
+  loadKnownAccounts,
+  upsertKnownAccount,
+  getGuestNameFromUrl,
   loadAllWeddingsRegistry,
+  loadAccountWeddings,
+  idbGetWeddingBySlug,
   idbSaveWedding,
   idbDeleteWedding,
   loadCustomMusicTracks,
@@ -24,6 +32,68 @@ import {
 import { sendRsvpConfirmationEmail } from '../utils/emailService';
 
 const WeddingContext = createContext(null);
+
+function applyStudioShareToWedding(fallbackWedding, shared) {
+  if (!shared) return fallbackWedding;
+  const tplBase =
+    (shared.bs && DEFAULT_WEDDINGS[shared.bs]) ||
+    Object.values(DEFAULT_WEDDINGS).find((w) => w.themeId === shared.t) ||
+    fallbackWedding ||
+    DEFAULT_WEDDINGS['minh-anh-quoc-bao'];
+  const merged = structuredClone(tplBase);
+  if (shared.s) merged.slug = shared.s;
+  merged.themeId = shared.t || merged.themeId;
+  merged.couple = {
+    ...merged.couple,
+    bride: shared.b || merged.couple.bride,
+    groom: shared.g || merged.couple.groom,
+    brideFull: shared.bf || shared.b || merged.couple.brideFull,
+    groomFull: shared.gf || shared.g || merged.couple.groomFull,
+    initials: shared.i || merged.couple.initials,
+    brideParents: shared.bp || merged.couple.brideParents,
+    groomParents: shared.gp || merged.couple.groomParents,
+    brideTitle: shared.bt !== undefined ? shared.bt : merged.couple.brideTitle,
+    groomTitle: shared.gt !== undefined ? shared.gt : merged.couple.groomTitle,
+    showFamilyOrder: shared.sf === true,
+    quote: shared.q || merged.couple.quote,
+  };
+  merged.date = {
+    ...merged.date,
+    iso: shared.d || merged.date.iso,
+    display: shared.dd || merged.date.display,
+    lunarDate: shared.dl || merged.date.lunarDate,
+    dayOfWeek: shared.dw || merged.date.dayOfWeek,
+    receptionTime: shared.rt || merged.date.receptionTime,
+    ceremonyTime: shared.ct || merged.date.ceremonyTime,
+  };
+  merged.venue = {
+    ...merged.venue,
+    receptionName: shared.rn || merged.venue.receptionName,
+    receptionAddress: shared.ra || merged.venue.receptionAddress,
+    ceremonyName: shared.cn || merged.venue.ceremonyName,
+    ceremonyAddress: shared.ca || merged.venue.ceremonyAddress,
+    lat: shared.lat || merged.venue.lat,
+    lng: shared.lng || merged.venue.lng,
+  };
+  if (shared.hp) {
+    merged.heroPhoto = shared.hp;
+    merged.gallery = [shared.hp, ...(merged.gallery || []).filter((u) => u !== shared.hp)];
+  }
+  if (shared.m && shared.m.t) {
+    merged.music = [
+      {
+        id: 'shared-custom-track',
+        title: shared.m.t,
+        artist: shared.m.a || 'Nhạc cưới riêng',
+        youtubeId: shared.m.y || undefined,
+        synthPreset: shared.m.p || 'piano',
+        audioUrl: shared.m.u || undefined,
+      },
+      ...(merged.music || []),
+    ];
+  }
+  return merged;
+}
 
 function resolveInitialRoute() {
   if (typeof window === 'undefined') return { page: 'home', preview: false };
@@ -46,6 +116,12 @@ export function WeddingProvider({ children }) {
   const initialRoute = useMemo(() => resolveInitialRoute(), []);
   const [routePage, setRoutePage] = useState(initialRoute.page); // 'home' | 'templates' | 'pricing' | 'invite' | 'admin'
   const [isTemplatePreview, setIsTemplatePreview] = useState(initialRoute.preview);
+  const [guestName, setGuestName] = useState(() => getGuestNameFromUrl());
+
+  const [accountId, setAccountIdState] = useState(() => getActiveAccountId());
+  const [accounts, setAccounts] = useState(() => loadKnownAccounts());
+  const [myWeddings, setMyWeddings] = useState([]);
+  const [workspaceOpen, setWorkspaceOpen] = useState(false);
 
   const [slug, setSlug] = useState(() => getActiveWeddingSlug());
   const [registry, setRegistry] = useState(() => structuredClone(DEFAULT_WEDDINGS));
@@ -57,43 +133,27 @@ export function WeddingProvider({ children }) {
   const [wedding, setWedding] = useState(() => {
     const base = DEFAULT_WEDDINGS[getActiveWeddingSlug()] || DEFAULT_WEDDINGS['minh-anh-quoc-bao'];
     const shared = decodeWeddingShareHash();
-    const merged = structuredClone(base);
-    if (shared) {
-      merged.themeId = shared.t || merged.themeId;
-      merged.couple = {
-        ...merged.couple,
-        bride: shared.b || merged.couple.bride,
-        groom: shared.g || merged.couple.groom,
-        brideFull: shared.bf || shared.b || merged.couple.brideFull,
-        groomFull: shared.gf || shared.g || merged.couple.groomFull,
-        initials: shared.i || merged.couple.initials,
-        quote: shared.q || merged.couple.quote,
-      };
-      merged.date = {
-        ...merged.date,
-        iso: shared.d || merged.date.iso,
-        display: shared.dd || merged.date.display,
-      };
-      merged.venue = {
-        ...merged.venue,
-        receptionName: shared.rn || merged.venue.receptionName,
-        receptionAddress: shared.ra || merged.venue.receptionAddress,
-        lat: shared.lat || merged.venue.lat,
-        lng: shared.lng || merged.venue.lng,
-      };
-    }
-    return merged;
+    return applyStudioShareToWedding(structuredClone(base), shared);
   });
 
   useEffect(() => {
-    const onPop = () => {
+    const onPop = async () => {
       const next = resolveInitialRoute();
       setRoutePage(next.page);
       setIsTemplatePreview(next.preview);
+      setGuestName(getGuestNameFromUrl());
       if (next.page === 'invite') {
         const s = getActiveWeddingSlug();
         setSlug(s);
-        if (registry[s]) setWedding(registry[s]);
+        const shared = decodeWeddingShareHash();
+        if (shared) {
+          setWedding(applyStudioShareToWedding(registry[s] || DEFAULT_WEDDINGS['minh-anh-quoc-bao'], shared));
+        } else if (registry[s]) {
+          setWedding(registry[s]);
+        } else {
+          const direct = await idbGetWeddingBySlug(s);
+          if (direct) setWedding(direct);
+        }
         audioEngine.pause();
         setIsPlaying(false);
         setTrackIndex(0);
@@ -111,14 +171,34 @@ export function WeddingProvider({ children }) {
   }, [registry]);
 
   useEffect(() => {
-    loadAllWeddingsRegistry().then((all) => {
+    let active = true;
+    (async () => {
+      const [all, mine, tracks] = await Promise.all([
+        loadAllWeddingsRegistry(accountId),
+        loadAccountWeddings(accountId),
+        loadCustomMusicTracks(accountId),
+      ]);
+      if (!active) return;
       setRegistry(all);
+      setMyWeddings(mine);
+      setCustomMusicTracks(tracks);
+
       const shared = decodeWeddingShareHash();
-      if (!shared && all[slug]) {
-        setWedding(all[slug]);
+      if (shared) {
+        setWedding(applyStudioShareToWedding(all[slug] || DEFAULT_WEDDINGS['minh-anh-quoc-bao'], shared));
+        return;
       }
-    });
-  }, [slug]);
+      if (all[slug]) {
+        setWedding(all[slug]);
+      } else {
+        const direct = await idbGetWeddingBySlug(slug);
+        if (active && direct) setWedding(direct);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [accountId, slug]);
 
   const navigateTo = useCallback(
     (page, options = {}) => {
@@ -134,23 +214,30 @@ export function WeddingProvider({ children }) {
 
       if (page === 'home') {
         setIsTemplatePreview(false);
+        setGuestName('');
         window.history.pushState({}, '', '/');
       } else if (page === 'templates') {
         setIsTemplatePreview(false);
+        setGuestName('');
         window.history.pushState({}, '', '/templates');
       } else if (page === 'music') {
         setIsTemplatePreview(false);
+        setGuestName('');
         window.history.pushState({}, '', '/music');
       } else if (page === 'pricing') {
         setIsTemplatePreview(false);
+        setGuestName('');
         window.history.pushState({}, '', '/pricing');
       } else if (page === 'admin') {
         setIsTemplatePreview(false);
+        setGuestName('');
         window.history.pushState({}, '', '/admin');
       } else if (page === 'invite') {
         const targetSlug = options.slug || slug;
         const previewFlag = Boolean(options.preview);
+        const nextGuest = options.guestName !== undefined ? String(options.guestName || '').trim() : '';
         setIsTemplatePreview(previewFlag);
+        setGuestName(nextGuest);
         setScenePhase(options.skipEnvelope ? 'world' : 'invitation');
         if (targetSlug !== slug) {
           audioEngine.pause();
@@ -166,7 +253,11 @@ export function WeddingProvider({ children }) {
           setWishes(loadWishes(targetSlug, activeObj.initialWishes || []));
           setSentEmails(loadSentEmails(targetSlug));
         }
-        window.history.pushState({}, '', `/invite/${targetSlug}${previewFlag ? '?preview=1' : ''}`);
+        const q = new URLSearchParams();
+        if (previewFlag) q.set('preview', '1');
+        if (nextGuest) q.set('to', nextGuest);
+        const qs = q.toString();
+        window.history.pushState({}, '', `/invite/${targetSlug}${qs ? `?${qs}` : ''}`);
       }
     },
     [slug, registry]
@@ -176,7 +267,7 @@ export function WeddingProvider({ children }) {
   const [scenePhase, setScenePhase] = useState('invitation');
   const [activeSection, setActiveSection] = useState('hero');
   const [scrollProgress, setScrollProgress] = useState(0);
-  const [desktopViewportMode, setDesktopViewportMode] = useState('mobile-frame'); // 'mobile-frame' | 'cinematic-wide'
+  const [desktopViewportMode, setDesktopViewportMode] = useState('cinematic-wide'); // 'cinematic-wide' | 'mobile-frame'
   const [autoScrolling, setAutoScrolling] = useState(false);
 
   const [reducedMotion, setReducedMotion] = useState(() => {
@@ -208,20 +299,19 @@ export function WeddingProvider({ children }) {
   const [customMusicTracks, setCustomMusicTracks] = useState([]);
   const [lightboxIndex, setLightboxIndex] = useState(null);
 
-  useEffect(() => {
-    loadCustomMusicTracks().then(setCustomMusicTracks).catch(() => {});
-  }, []);
-
   const allMusicTracks = useMemo(
     () => [...customMusicTracks, ...WEDDING_MUSIC_LIBRARY],
     [customMusicTracks]
   );
 
-  const addCustomMusicTrack = useCallback(async (track) => {
-    const saved = await saveCustomMusicTrack(track);
-    setCustomMusicTracks((prev) => [saved, ...prev.filter((t) => t.id !== saved.id)]);
-    return saved;
-  }, []);
+  const addCustomMusicTrack = useCallback(
+    async (track) => {
+      const saved = await saveCustomMusicTrack(track, accountId);
+      setCustomMusicTracks((prev) => [saved, ...prev.filter((t) => t.id !== saved.id)]);
+      return saved;
+    },
+    [accountId]
+  );
 
   const removeCustomMusicTrack = useCallback(async (id) => {
     await deleteCustomMusicTrack(id);
@@ -334,6 +424,12 @@ export function WeddingProvider({ children }) {
     setWedding((prev) => {
       const next = typeof updater === 'function' ? updater(prev) : { ...prev, ...updater };
       setRegistry((reg) => ({ ...reg, [next.slug]: next }));
+      if (next.isClientCreated || next.ownerId) {
+        setMyWeddings((list) => {
+          const exists = list.some((w) => w.slug === next.slug);
+          return exists ? list.map((w) => (w.slug === next.slug ? next : w)) : list;
+        });
+      }
       idbSaveWedding(next);
       return next;
     });
@@ -359,6 +455,28 @@ export function WeddingProvider({ children }) {
     [registry]
   );
 
+  const switchAccount = useCallback((accountIdOrName) => {
+    const clean = String(accountIdOrName || '').trim();
+    if (!clean) return DEFAULT_ACCOUNT_ID;
+    const known = loadKnownAccounts();
+    const matched = known.find((a) => a.id === clean || a.name.toLowerCase() === clean.toLowerCase());
+    if (matched) {
+      setActiveAccountId(matched.id);
+      setAccountIdState(matched.id);
+      setAccounts(known);
+      return matched;
+    }
+    const { account, accounts: nextAccounts } = upsertKnownAccount(clean);
+    setAccounts(nextAccounts);
+    setAccountIdState(account.id);
+    return account;
+  }, []);
+
+  const activeAccount = useMemo(
+    () => accounts.find((a) => a.id === accountId) || accounts[0] || { id: DEFAULT_ACCOUNT_ID, name: 'Tài khoản của tôi' },
+    [accounts, accountId]
+  );
+
   const createClientWedding = useCallback(
     async ({ bride, groom, customSlug, templateSlug = 'minh-anh-quoc-bao', overrides = {} }) => {
       const cleanSlug =
@@ -370,7 +488,11 @@ export function WeddingProvider({ children }) {
           .replace(/[^a-z0-9]+/g, '-')
           .replace(/^-|-$/g, '') || `client-${Date.now()}`;
 
-      const finalSlug = registry[cleanSlug] ? `${cleanSlug}-${Date.now().toString().slice(-4)}` : cleanSlug;
+      const existingInDb = registry[cleanSlug] || (await idbGetWeddingBySlug(cleanSlug));
+      const finalSlug =
+        DEFAULT_WEDDINGS[cleanSlug] || existingInDb
+          ? `${cleanSlug}-${Date.now().toString(36).slice(-4)}`
+          : cleanSlug;
       const template = structuredClone(DEFAULT_WEDDINGS[templateSlug] || DEFAULT_WEDDINGS['minh-anh-quoc-bao']);
       const initials = `${(bride[0] || 'C').toUpperCase()} & ${(groom[0] || 'R').toUpperCase()}`;
 
@@ -378,6 +500,10 @@ export function WeddingProvider({ children }) {
         ...template,
         ...overrides,
         slug: finalSlug,
+        ownerId: accountId,
+        isClientCreated: true,
+        baseTemplateSlug: templateSlug,
+        createdAt: new Date().toISOString(),
         couple: {
           ...template.couple,
           ...(overrides.couple || {}),
@@ -386,6 +512,7 @@ export function WeddingProvider({ children }) {
           brideFull: overrides.couple?.brideFull || bride,
           groomFull: overrides.couple?.groomFull || groom,
           initials,
+          showFamilyOrder: Boolean(overrides.couple?.showFamilyOrder),
         },
         date: {
           ...template.date,
@@ -402,22 +529,24 @@ export function WeddingProvider({ children }) {
         initialWishes: [],
       };
 
-      await idbSaveWedding(newClient);
-      setRegistry((reg) => ({ ...reg, [finalSlug]: newClient }));
+      const saved = await idbSaveWedding(newClient);
+      setRegistry((reg) => ({ ...reg, [finalSlug]: saved }));
+      setMyWeddings((prev) => [saved, ...prev.filter((w) => w.slug !== finalSlug)]);
       setSlug(finalSlug);
-      setWedding(newClient);
+      setWedding(saved);
       setRsvps([]);
       setWishes([]);
       setSentEmails([]);
-      return newClient;
+      return saved;
     },
-    [registry]
+    [registry, accountId]
   );
 
   const deleteClientWedding = useCallback(
     async (targetSlug) => {
       if (Object.keys(registry).length <= 1) return;
       await idbDeleteWedding(targetSlug);
+      setMyWeddings((prev) => prev.filter((w) => w.slug !== targetSlug));
       setRegistry((prev) => {
         const next = { ...prev };
         delete next[targetSlug];
@@ -576,6 +705,15 @@ export function WeddingProvider({ children }) {
         routePage,
         navigateTo,
         isTemplatePreview,
+        guestName,
+        setGuestName,
+        accountId,
+        activeAccount,
+        accounts,
+        switchAccount,
+        myWeddings,
+        workspaceOpen,
+        setWorkspaceOpen,
         platformTheme,
         setPlatformTheme,
         desktopViewportMode,

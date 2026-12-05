@@ -46,9 +46,19 @@ export default function MusicPlayerWidget() {
   const [bars, setBars] = useState([0.2, 0.3, 0.25, 0.35, 0.2]);
   const [expanded, setExpanded] = useState(false);
   const [showPlaylist, setShowPlaylist] = useState(false);
+  const [isNarrowScreen, setIsNarrowScreen] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth <= 768 : false
+  );
+
+  useEffect(() => {
+    const onResize = () => setIsNarrowScreen(window.innerWidth <= 768);
+    window.addEventListener('resize', onResize, { passive: true });
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
 
   const currentTrack = wedding.music[trackIndex] || wedding.music[0];
   const isPhoneLayout = isTemplatePreview && desktopViewportMode === 'mobile-frame';
+  const useCompactDisc = isPhoneLayout || isNarrowScreen;
 
   useEffect(() => {
     if (!isPlaying) {
@@ -63,8 +73,8 @@ export default function MusicPlayerWidget() {
 
   if (scenePhase === 'invitation') return null;
 
-  // In ZenLove Mobile Keepsake Preview, show sleek compact Music Disc button inside top-right of frame
-  if (isPhoneLayout && !expanded) {
+  // Compact Floating Music Disc on Mobile / Keepsake Phone Frame
+  if (useCompactDisc && !expanded) {
     return (
       <>
         <YouTubeStreamBridge youtubeId={currentTrack?.youtubeId} isPlaying={isPlaying} volume={volume} />
@@ -74,16 +84,16 @@ export default function MusicPlayerWidget() {
           title={`Nhạc nền: ${currentTrack.title}`}
           style={{
             position: 'fixed',
-            top: 16,
-            right: 'max(16px, calc(50% - 214px))',
+            top: 12,
+            right: isPhoneLayout ? 'max(14px, calc(50% - 214px))' : 12,
             zIndex: 45,
             width: 42,
             height: 42,
             borderRadius: '50%',
-            border: '1px solid rgba(255,255,255,0.4)',
-            background: 'rgba(28, 16, 20, 0.72)',
+            border: '1px solid rgba(244,217,166,0.55)',
+            background: 'rgba(28, 16, 20, 0.78)',
             backdropFilter: 'blur(8px)',
-            color: '#fff',
+            color: '#f4d9a6',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -100,7 +110,7 @@ export default function MusicPlayerWidget() {
   }
 
   return (
-    <div style={{ position: 'fixed', top: 16, right: isPhoneLayout ? 'max(16px, calc(50% - 214px))' : 16, zIndex: 45, maxWidth: 'calc(100vw - 32px)' }}>
+    <div style={{ position: 'fixed', top: 12, right: isPhoneLayout ? 'max(14px, calc(50% - 214px))' : 12, zIndex: 45, maxWidth: 'calc(100vw - 24px)' }}>
       <YouTubeStreamBridge youtubeId={currentTrack?.youtubeId} isPlaying={isPlaying} volume={volume} />
       <div
         className="glass-panel"
@@ -113,7 +123,7 @@ export default function MusicPlayerWidget() {
         }}
       >
       <div
-        onClick={() => isPhoneLayout && setExpanded(false)}
+        onClick={() => useCompactDisc && setExpanded(false)}
         style={{
           width: 34,
           height: 34,
@@ -121,7 +131,7 @@ export default function MusicPlayerWidget() {
           overflow: 'hidden',
           border: '1px solid var(--border-gold)',
           flexShrink: 0,
-          cursor: isPhoneLayout ? 'pointer' : 'default',
+          cursor: useCompactDisc ? 'pointer' : 'default',
           animation: isPlaying ? 'spinSlow 14s linear infinite' : 'none',
         }}
       >
@@ -159,7 +169,16 @@ export default function MusicPlayerWidget() {
               />
             ))}
           </div>
-          <span style={{ fontSize: '0.64rem', color: 'var(--text-muted-dark)' }}>
+          <span
+            style={{
+              fontSize: '0.64rem',
+              color: 'var(--text-muted-dark)',
+              whiteSpace: 'nowrap',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              display: 'block',
+            }}
+          >
             {isPlaying ? currentTrack.artist : 'Đã tạm dừng'}
           </span>
         </div>

@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { X, Upload, Sparkles, ArrowRight, Music } from 'lucide-react';
+import { X, Upload, Sparkles, ArrowRight, Music, CheckCircle2, ExternalLink, FolderHeart } from 'lucide-react';
 import { useWedding } from '../../context/WeddingContext';
 import { DEFAULT_WEDDINGS } from '../../config/weddings';
 import { extractYouTubeId, isZingMp3Url } from '../../config/musicLibrary';
 import { uploadWeddingImage, uploadWeddingAudio } from '../../utils/cloudUpload';
+import GuestLinksGenerator from './GuestLinksGenerator';
 
 export default function QuickCreatorModal() {
   const {
@@ -15,6 +16,7 @@ export default function QuickCreatorModal() {
     addCustomMusicTrack,
     createClientWedding,
     navigateTo,
+    setWorkspaceOpen,
   } = useWedding();
 
   const [selectedTpl, setSelectedTpl] = useState(creatorTemplateSlug || 'minh-anh-quoc-bao');
@@ -32,6 +34,13 @@ export default function QuickCreatorModal() {
   const [audioUploading, setAudioUploading] = useState(false);
   const [audioMsg, setAudioMsg] = useState('');
   const [creating, setCreating] = useState(false);
+  const [createdWedding, setCreatedWedding] = useState(null);
+
+  useEffect(() => {
+    if (!creatorModalOpen) {
+      setCreatedWedding(null);
+    }
+  }, [creatorModalOpen]);
 
   useEffect(() => {
     if (creatorTemplateSlug && DEFAULT_WEDDINGS[creatorTemplateSlug]) {
@@ -153,8 +162,7 @@ export default function QuickCreatorModal() {
     });
 
     setCreating(false);
-    setCreatorModalOpen(false);
-    navigateTo('invite', { slug: created.slug, preview: true, weddingData: created });
+    setCreatedWedding(created);
   };
 
   return (
@@ -211,17 +219,121 @@ export default function QuickCreatorModal() {
           <X size={17} />
         </button>
 
-        <div style={{ marginBottom: 12 }}>
-          <span style={{ fontSize: '0.7rem', fontWeight: 700, letterSpacing: '0.16em', textTransform: 'uppercase', color: '#e84c61' }}>
-            Tạo thiệp cưới nhanh
-          </span>
-          <h2 style={{ fontSize: '1.45rem', fontWeight: 700, marginTop: 2 }}>
-            Cá Nhân Hóa Thiệp Của Bạn
-          </h2>
-        </div>
+        {createdWedding ? (
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14 }}>
+              <CheckCircle2 size={28} color="#16a34a" />
+              <div>
+                <h2 style={{ fontSize: '1.3rem', fontWeight: 700, margin: 0 }}>
+                  Đã Tạo Thiệp Cưới Riêng Thành Công!
+                </h2>
+                <p style={{ fontSize: '0.8rem', color: '#6b5e63', margin: 0 }}>
+                  {createdWedding.couple?.bride} &amp; {createdWedding.couple?.groom} · /invite/{createdWedding.slug}
+                </p>
+              </div>
+            </div>
 
-        <form onSubmit={handleCreate} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+            <div style={{ marginBottom: 16 }}>
+              <GuestLinksGenerator
+                wedding={createdWedding}
+                onOpenGuest={(guest) => {
+                  setCreatorModalOpen(false);
+                  navigateTo('invite', {
+                    slug: createdWedding.slug,
+                    preview: false,
+                    weddingData: createdWedding,
+                    guestName: guest,
+                  });
+                }}
+              />
+            </div>
+
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, justifyContent: 'space-between' }}>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCreatorModalOpen(false);
+                    setWorkspaceOpen(true);
+                  }}
+                  style={{
+                    padding: '10px 16px',
+                    borderRadius: 999,
+                    border: '1px solid #dfd3d7',
+                    background: '#fff',
+                    color: '#22171a',
+                    fontSize: '0.82rem',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 6,
+                  }}
+                >
+                  <FolderHeart size={15} color="#e84c61" />
+                  <span>Quản lý trong Thiệp của tôi</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCreatedWedding(null)}
+                  style={{
+                    padding: '10px 16px',
+                    borderRadius: 999,
+                    border: '1px solid #dfd3d7',
+                    background: '#fff',
+                    color: '#5a4d52',
+                    fontSize: '0.82rem',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                  }}
+                >
+                  Tạo thêm thiệp khác
+                </button>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setCreatorModalOpen(false);
+                  navigateTo('invite', {
+                    slug: createdWedding.slug,
+                    preview: false,
+                    weddingData: createdWedding,
+                  });
+                }}
+                style={{
+                  padding: '10px 20px',
+                  borderRadius: 999,
+                  border: 'none',
+                  background: 'linear-gradient(135deg, #f25e74, #dc3b54)',
+                  color: '#fff',
+                  fontSize: '0.85rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  boxShadow: '0 8px 20px rgba(232,76,97,0.28)',
+                }}
+              >
+                <ExternalLink size={15} />
+                <span>Mở Thiệp Sạch Ngay</span>
+              </button>
+            </div>
+          </div>
+        ) : (
+          <>
+            <div style={{ marginBottom: 12 }}>
+              <span style={{ fontSize: '0.7rem', fontWeight: 700, letterSpacing: '0.16em', textTransform: 'uppercase', color: '#e84c61' }}>
+                Tạo thiệp cưới nhanh
+              </span>
+              <h2 style={{ fontSize: '1.45rem', fontWeight: 700, marginTop: 2 }}>
+                Cá Nhân Hóa Thiệp Của Bạn
+              </h2>
+            </div>
+
+            <form onSubmit={handleCreate} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div className="two-col-stack-sm" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
             <div>
               <label style={labelStyle}>1. Chọn mẫu thiết kế</label>
               <select
@@ -259,7 +371,7 @@ export default function QuickCreatorModal() {
             <label style={{ ...labelStyle, color: '#6b3e63', display: 'flex', alignItems: 'center', gap: 6 }}>
               <Music size={13} /> Tự Tải Nhạc MP3/WAV/M4A Của Bạn Lên (hoặc dán link MP3)
             </label>
-            <div style={{ display: 'grid', gridTemplateColumns: '175px 1fr', gap: 8, alignItems: 'center' }}>
+            <div className="two-col-stack-sm" style={{ display: 'grid', gridTemplateColumns: '175px 1fr', gap: 8, alignItems: 'center' }}>
               <label
                 style={{
                   display: 'flex',
@@ -310,7 +422,7 @@ export default function QuickCreatorModal() {
             )}
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+          <div className="two-col-stack-sm" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
             <div>
               <label style={labelStyle}>Tên Cô Dâu *</label>
               <input type="text" required value={bride} onChange={(e) => setBride(e.target.value)} style={inputStyle} />
@@ -321,7 +433,7 @@ export default function QuickCreatorModal() {
             </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+          <div className="two-col-stack-sm" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
             <div>
               <label style={labelStyle}>Ngày giờ tổ chức tiệc</label>
               <input type="datetime-local" value={dateIso} onChange={(e) => setDateIso(e.target.value)} style={inputStyle} />
@@ -351,7 +463,7 @@ export default function QuickCreatorModal() {
             </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+          <div className="two-col-stack-sm" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
             <div>
               <label style={labelStyle}>Tên sảnh tiệc / Nhà hàng</label>
               <input type="text" value={receptionName} onChange={(e) => setReceptionName(e.target.value)} style={inputStyle} />
@@ -364,7 +476,7 @@ export default function QuickCreatorModal() {
 
           <div style={{ padding: 12, borderRadius: 14, background: '#faf5f6', border: '1px solid #f0dfe3' }}>
             <label style={{ ...labelStyle, color: '#d83a54' }}>Thông tin VietQR Mừng Cưới (tùy chọn)</label>
-            <div style={{ display: 'grid', gridTemplateColumns: '110px 1fr 1fr', gap: 8 }}>
+            <div className="three-col-stack-sm" style={{ display: 'grid', gridTemplateColumns: '110px 1fr 1fr', gap: 8 }}>
               <select value={bankId} onChange={(e) => setBankId(e.target.value)} style={inputStyle}>
                 <option value="VCB">VCB</option>
                 <option value="TCB">TCB</option>
@@ -399,10 +511,12 @@ export default function QuickCreatorModal() {
             }}
           >
             <Sparkles size={16} />
-            <span>{creating ? 'Đang khởi tạo...' : 'Xem Thiệp Của Bạn Ngay'}</span>
+            <span>{creating ? 'Đang khởi tạo...' : 'Tạo Thiệp & Xuất Link Khách Mời'}</span>
             <ArrowRight size={16} />
           </button>
         </form>
+          </>
+        )}
       </div>
     </div>
   );

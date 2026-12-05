@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
 import { Eye, Heart, Music, Search } from 'lucide-react';
 import { useWedding } from '../../context/WeddingContext';
-import { TEMPLATE_CATEGORIES } from '../../config/weddings';
+import { DEFAULT_WEDDINGS, TEMPLATE_CATEGORIES } from '../../config/weddings';
 import { THEMES } from '../../config/themes';
 import PlatformNavbar from './PlatformNavbar';
 
 export default function TemplatesCatalogPage() {
-  const { registry, navigateTo, platformTheme, openCreatorWithTemplate } = useWedding();
+  const { navigateTo, platformTheme, openCreatorWithTemplate } = useWedding();
   const [filterCat, setFilterCat] = useState('Tất cả');
   const [query, setQuery] = useState('');
   const isDark = platformTheme === 'dark';
@@ -17,7 +17,7 @@ export default function TemplatesCatalogPage() {
   const textMuted = isDark ? '#b4a8ae' : '#665a5e';
   const borderCol = isDark ? 'rgba(255,255,255,0.09)' : 'rgba(24,20,22,0.08)';
 
-  const templates = Object.values(registry);
+  const templates = Object.values(DEFAULT_WEDDINGS);
   const categories = TEMPLATE_CATEGORIES;
   const filtered = templates.filter((t) => {
     const matchCat = filterCat === 'Tất cả' || t.category === filterCat;
@@ -44,7 +44,7 @@ export default function TemplatesCatalogPage() {
             </span>
           </h1>
           <p style={{ color: textMuted, marginTop: 8, maxWidth: 620, marginInline: 'auto' }}>
-            {templates.length} mẫu thiệp cưới từ Truyền Thống Song Hỷ, Tối Giản Hàn Quốc, Vườn Ô Liu đến 3D WebGL2 sống động kèm thư viện 10 bản nhạc cưới.
+            {templates.length} mẫu thiệp cưới đặc sắc từ Truyền Thống Song Hỷ, Đông Dương Art-Deco, Đĩa Than Vinyl, Vé Phim 35mm, Biển Xanh đến 3D WebGL2 sống động.
           </p>
 
           <div style={{ maxWidth: 380, margin: '18px auto 0', position: 'relative' }}>
@@ -94,7 +94,7 @@ export default function TemplatesCatalogPage() {
           </div>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(265px, 1fr))', gap: 22 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 255px), 1fr))', gap: 22 }}>
           {filtered.map((tpl) => {
             const tplTheme = THEMES[tpl.themeId] || THEMES['eternal-bloom'];
             const leadSong = tpl.music?.[0]?.title;
@@ -111,8 +111,8 @@ export default function TemplatesCatalogPage() {
                   boxShadow: isDark ? 'none' : '0 12px 32px rgba(24,16,20,0.06)',
                 }}
               >
-                <div style={{ position: 'relative', aspectRatio: '4 / 5' }}>
-                  <img src={tpl.heroPhoto} alt={tpl.templateName} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                <div style={{ position: 'relative', aspectRatio: '4 / 5', overflow: 'hidden' }}>
+                  <img src={tpl.heroPhoto} alt={tpl.templateName} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center 20%', display: 'block' }} />
                   <div style={{ position: 'absolute', top: 12, left: 12, right: 12, display: 'flex', justifyContent: 'space-between' }}>
                     <span style={{ padding: '4px 10px', borderRadius: 999, background: 'rgba(18,12,15,0.72)', color: '#fff', fontSize: '0.7rem', fontWeight: 600 }}>
                       {tpl.category || 'Cinematic 3D'}

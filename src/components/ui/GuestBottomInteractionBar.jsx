@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Heart, Gift, MailOpen, Send, Play, Pause } from 'lucide-react';
+import { Heart, Gift, Send, Play, Pause } from 'lucide-react';
 import { useWedding } from '../../context/WeddingContext';
 
 // ZenLove-Style Floating Danmaku Wish Bubbles + Bottom Guest Interaction Dock
@@ -8,7 +8,6 @@ export default function GuestBottomInteractionBar() {
     scenePhase,
     wishes,
     submitWish,
-    setRsvpOpen,
     setGiftModalOpen,
     liked,
     likesCount,
@@ -101,7 +100,7 @@ export default function GuestBottomInteractionBar() {
             color: '#fff',
             background: 'rgba(20, 12, 16, 0.72)',
             border: '1px solid rgba(212, 175, 114, 0.35)',
-            maxWidth: 320,
+            maxWidth: 'min(320px, calc(100vw - 24px))',
             whiteSpace: 'nowrap',
             overflow: 'hidden',
             textOverflow: 'ellipsis',
@@ -114,7 +113,7 @@ export default function GuestBottomInteractionBar() {
 
       {/* Persistent Guest Action Capsule */}
       <div
-        className="glass-panel"
+        className="glass-panel guest-capsule-inner"
         style={{
           display: 'flex',
           alignItems: 'center',
@@ -123,38 +122,17 @@ export default function GuestBottomInteractionBar() {
           borderRadius: 999,
           background: 'rgba(20, 12, 16, 0.78)',
           border: '1px solid rgba(212, 175, 114, 0.38)',
+          maxWidth: 'calc(100vw - 20px)',
         }}
       >
-        <button
-          type="button"
-          onClick={() => setRsvpOpen(true)}
-          title="Xác nhận tham dự RSVP"
-          style={{
-            padding: '6px 11px',
-            borderRadius: 999,
-            border: 'none',
-            background: 'linear-gradient(135deg, #f25e74, #dc3b54)',
-            color: '#fff',
-            fontSize: '0.72rem',
-            fontWeight: 700,
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 4,
-            cursor: 'pointer',
-          }}
-        >
-          <MailOpen size={13} />
-          <span>RSVP</span>
-        </button>
-
-        <form onSubmit={handleQuickWish} style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+        <form onSubmit={handleQuickWish} style={{ display: 'flex', alignItems: 'center', gap: 4, minWidth: 0 }}>
           <input
             type="text"
             value={quickWish}
             onChange={(e) => setQuickWish(e.target.value)}
             placeholder="Gửi lời chúc nhanh..."
             style={{
-              width: 130,
+              width: 'clamp(96px, 32vw, 134px)',
               padding: '5px 10px',
               borderRadius: 999,
               border: '1px solid rgba(255,255,255,0.16)',
@@ -255,7 +233,13 @@ export default function GuestBottomInteractionBar() {
           to { opacity: 1; transform: translateY(0); }
         }
         @media (max-width: 1024px) {
-          .guest-bottom-bar-wrap { bottom: 68px !important; right: 12px !important; }
+          .guest-bottom-bar-wrap {
+            bottom: 72px !important;
+            left: 10px !important;
+            right: 10px !important;
+            max-width: calc(100vw - 20px) !important;
+            align-items: center !important;
+          }
         }
       `}</style>
     </div>

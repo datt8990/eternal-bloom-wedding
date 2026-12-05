@@ -41,6 +41,7 @@ import {
   setCustomAdminPasscode,
 } from '../../utils/storage';
 import GoogleMapPicker from './GoogleMapPicker';
+import GuestLinksGenerator from '../platform/GuestLinksGenerator';
 
 const ADMIN_TABS = [
   { id: 'couple', label: 'Cô Dâu, Chú Rể & Mục Hiển Thị', icon: Users },
@@ -50,7 +51,7 @@ const ADMIN_TABS = [
   { id: 'theme', label: '3D, Màu Sắc & Âm Nhạc MP3', icon: Palette },
   { id: 'cloud', label: 'Vercel Cloud, Email & Bảo Mật', icon: Cloud },
   { id: 'publish', label: 'Xuất Link & Mã QR Bán', icon: QrCode },
-  { id: 'guests', label: 'Khách RSVP & Lời Chúc', icon: ClipboardList },
+  { id: 'guests', label: 'Lời Chúc Khách Mời', icon: ClipboardList },
 ];
 
 export default function AdminPortal() {
@@ -63,6 +64,7 @@ export default function AdminPortal() {
     createClientWedding,
     deleteClientWedding,
     exitAdminView,
+    navigateTo,
     logoutAdmin,
     rsvps,
     deleteRsvpEntry,
@@ -99,7 +101,7 @@ export default function AdminPortal() {
   const shareUrl = (() => {
     if (typeof window === 'undefined') return '';
     const encoded = encodeWeddingShareHash(wedding);
-    return `${window.location.origin}/?invite=${wedding.slug}&studio=${encoded}`;
+    return `${window.location.origin}/invite/${wedding.slug}?studio=${encoded}`;
   })();
 
   const simpleClientUrl = (() => {
@@ -504,6 +506,27 @@ export default function AdminPortal() {
                   <Field label="Email nhận thông báo RSVP (Chủ tiệc)" value={wedding.contactEmail} onChange={(v) => updateWeddingConfig((p) => ({ ...p, contactEmail: v }))} />
                   <Field label="Song thân Nhà Gái" value={wedding.couple.brideParents} onChange={(v) => updateWeddingConfig((p) => ({ ...p, couple: { ...p.couple, brideParents: v } }))} />
                   <Field label="Song thân Nhà Trai" value={wedding.couple.groomParents} onChange={(v) => updateWeddingConfig((p) => ({ ...p, couple: { ...p.couple, groomParents: v } }))} />
+                  <div style={{ gridColumn: '1 / -1', padding: '10px 12px', borderRadius: 10, background: 'rgba(212,175,114,0.08)', border: '1px solid rgba(212,175,114,0.22)' }}>
+                    <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: '0.84rem', fontWeight: 600 }}>
+                      <input
+                        type="checkbox"
+                        checked={Boolean(wedding.couple.showFamilyOrder)}
+                        onChange={(e) =>
+                          updateWeddingConfig((p) => ({
+                            ...p,
+                            couple: { ...p.couple, showFamilyOrder: e.target.checked },
+                          }))
+                        }
+                      />
+                      <span>Hiển thị vai vế gia đình (tùy chọn thêm)</span>
+                    </label>
+                  </div>
+                  {wedding.couple.showFamilyOrder && (
+                    <>
+                      <Field label="Vai vế Cô dâu (tùy chọn)" value={wedding.couple.brideTitle || ''} onChange={(v) => updateWeddingConfig((p) => ({ ...p, couple: { ...p.couple, brideTitle: v } }))} />
+                      <Field label="Vai vế Chú rể (tùy chọn)" value={wedding.couple.groomTitle || ''} onChange={(v) => updateWeddingConfig((p) => ({ ...p, couple: { ...p.couple, groomTitle: v } }))} />
+                    </>
+                  )}
                   <Field label="Tagline" value={wedding.couple.tagline} onChange={(v) => updateWeddingConfig((p) => ({ ...p, couple: { ...p.couple, tagline: v } }))} />
                   <Field label="Tiêu đề Thiệp mời" value={wedding.couple.invitationGreeting} onChange={(v) => updateWeddingConfig((p) => ({ ...p, couple: { ...p.couple, invitationGreeting: v } }))} />
                   <div style={{ gridColumn: '1 / -1' }}>
@@ -519,7 +542,7 @@ export default function AdminPortal() {
                 <h4 style={cardHeadingStyle}>Tùy Biến Cảnh Mở Thư &amp; Bật/Tắt Các Phân Đoạn</h4>
                 <div style={grid2Col}>
                   <Field
-                    label="Chữ phía trên tên cặp đôi ở Cảnh 01"
+                    label="Chữ lời mời ở Cảnh 01"
                     value={wedding.opening?.topLabel || 'Trân Trọng Kính Mời'}
                     onChange={(v) => updateWeddingConfig((p) => ({ ...p, opening: { ...(p.opening || {}), topLabel: v } }))}
                   />
@@ -1090,62 +1113,76 @@ export default function AdminPortal() {
 
           {/* TAB 7: PUBLISH & QR */}
           {tab === 'publish' && (
-            <div style={grid2Col}>
-              <div style={{ ...cardBoxStyle, textAlign: 'center' }}>
-                <h4 style={cardHeadingStyle}>Mã QR In Lên Thiệp Giấy</h4>
-                {qrDataUrl && (
-                  <div style={{ display: 'inline-block', padding: 14, borderRadius: 18, background: '#fbf6ef', border: '2px solid #d4af72', marginBottom: 14 }}>
-                    <img src={qrDataUrl} alt="QR Code" style={{ width: 220, height: 220, display: 'block' }} />
-                  </div>
-                )}
-                <p style={{ fontSize: '0.8rem', color: '#cbb9be', marginBottom: 14 }}>
-                  Tải ảnh PNG độ phân giải cao gửi nhà in ép kim lên thiệp giấy hoặc gửi khách qua Zalo.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const a = document.createElement('a');
-                    a.href = qrDataUrl;
-                    a.download = `qr-${wedding.slug}.png`;
-                    a.click();
-                  }}
-                  className="btn-gold-shimmer"
-                >
-                  <Download size={15} /> Tải Ảnh QR PNG
-                </button>
-              </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+              <GuestLinksGenerator
+                wedding={wedding}
+                onOpenGuest={(guest) =>
+                  navigateTo('invite', {
+                    slug: wedding.slug,
+                    preview: false,
+                    weddingData: wedding,
+                    guestName: guest,
+                  })
+                }
+              />
 
-              <div style={{ ...cardBoxStyle, display: 'flex', flexDirection: 'column', gap: 14 }}>
-                <h4 style={cardHeadingStyle}>Link Bàn Giao Cho Khách Hàng</h4>
-                <div>
-                  <label style={labelStyle}>Link theo Slug (Chuẩn Vercel /invite/slug)</label>
-                  <input type="text" readOnly value={simpleClientUrl} style={adminInputStyle} />
-                </div>
-                <div>
-                  <label style={labelStyle}>Link Đóng Gói Dữ Liệu (Gửi ngay mọi nơi)</label>
-                  <textarea rows={3} readOnly value={shareUrl} style={{ ...adminInputStyle, fontSize: '0.73rem' }} />
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    navigator.clipboard?.writeText(shareUrl);
-                    setCopied(true);
-                    setTimeout(() => setCopied(false), 2000);
-                  }}
-                  className="btn-glass-outline"
-                >
-                  {copied ? <Check size={15} /> : <Copy size={15} />}
-                  <span>{copied ? 'Đã sao chép!' : 'Sao chép Link Thiệp'}</span>
-                </button>
-
-                <div style={{ borderTop: '1px solid rgba(212,175,114,0.2)', paddingTop: 14, display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-                  <button type="button" onClick={handleExportJson} className="btn-glass-outline" style={{ fontSize: '0.78rem' }}>
-                    <Download size={14} /> Xuất JSON Cấu Hình
+              <div style={grid2Col}>
+                <div style={{ ...cardBoxStyle, textAlign: 'center' }}>
+                  <h4 style={cardHeadingStyle}>Mã QR In Lên Thiệp Giấy</h4>
+                  {qrDataUrl && (
+                    <div style={{ display: 'inline-block', padding: 14, borderRadius: 18, background: '#fbf6ef', border: '2px solid #d4af72', marginBottom: 14 }}>
+                      <img src={qrDataUrl} alt="QR Code" style={{ width: 220, height: 220, display: 'block' }} />
+                    </div>
+                  )}
+                  <p style={{ fontSize: '0.8rem', color: '#cbb9be', marginBottom: 14 }}>
+                    Tải ảnh PNG độ phân giải cao gửi nhà in ép kim lên thiệp giấy hoặc gửi khách qua Zalo.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const a = document.createElement('a');
+                      a.href = qrDataUrl;
+                      a.download = `qr-${wedding.slug}.png`;
+                      a.click();
+                    }}
+                    className="btn-gold-shimmer"
+                  >
+                    <Download size={15} /> Tải Ảnh QR PNG
                   </button>
-                  <label className="btn-glass-outline" style={{ fontSize: '0.78rem', cursor: 'pointer' }}>
-                    <Upload size={14} /> Nhập JSON Cấu Hình
-                    <input type="file" accept=".json,application/json" onChange={handleImportJson} style={{ display: 'none' }} />
-                  </label>
+                </div>
+
+                <div style={{ ...cardBoxStyle, display: 'flex', flexDirection: 'column', gap: 14 }}>
+                  <h4 style={cardHeadingStyle}>Link Bàn Giao Cho Khách Hàng (Không nút Kho mẫu)</h4>
+                  <div>
+                    <label style={labelStyle}>Link theo Slug (Chuẩn Vercel /invite/slug)</label>
+                    <input type="text" readOnly value={simpleClientUrl} style={adminInputStyle} />
+                  </div>
+                  <div>
+                    <label style={labelStyle}>Link Đóng Gói Dữ Liệu (Gửi ngay mọi nơi)</label>
+                    <textarea rows={3} readOnly value={shareUrl} style={{ ...adminInputStyle, fontSize: '0.73rem' }} />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard?.writeText(shareUrl);
+                      setCopied(true);
+                      setTimeout(() => setCopied(false), 2000);
+                    }}
+                    className="btn-glass-outline"
+                  >
+                    {copied ? <Check size={15} /> : <Copy size={15} />}
+                    <span>{copied ? 'Đã sao chép!' : 'Sao chép Link Thiệp'}</span>
+                  </button>
+
+                  <div style={{ borderTop: '1px solid rgba(212,175,114,0.2)', paddingTop: 14, display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+                    <button type="button" onClick={handleExportJson} className="btn-glass-outline" style={{ fontSize: '0.78rem' }}>
+                      <Download size={14} /> Xuất JSON Cấu Hình
+                    </button>
+                    <label className="btn-glass-outline" style={{ fontSize: '0.78rem', cursor: 'pointer' }}>
+                      <Upload size={14} /> Nhập JSON Cấu Hình
+                      <input type="file" accept=".json,application/json" onChange={handleImportJson} style={{ display: 'none' }} />
+                    </label>
+                  </div>
                 </div>
               </div>
             </div>

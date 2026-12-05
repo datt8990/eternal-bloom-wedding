@@ -74,6 +74,132 @@ export default function LaceStationerySection() {
   const g1 = wedding.gallery?.[1]?.src || wedding.heroPhoto;
   const g2 = wedding.gallery?.[2]?.src || wedding.heroPhoto;
 
+  // CONCEPT F MID-SECTION: 35MM CINEMA STILLS / COASTAL BOARDING COUPON
+  if (variant === 'cinema-ticket') {
+    const isBoarding = theme.id === 'coastal-boarding';
+    return (
+      <section className="wedding-section" style={{ paddingTop: 20, paddingBottom: 30 }}>
+        <div
+          className={theme.paperTone === 'light-beige' ? 'glass-ivory-card' : 'glass-panel'}
+          style={{
+            maxWidth: 500,
+            margin: '0 auto',
+            padding: '20px 18px',
+            borderRadius: 16,
+            border: '1.5px dashed var(--accent-gold)',
+            textAlign: 'center',
+          }}
+        >
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 16 }}>
+            {[g1, g2].map((src, idx) => (
+              <div key={idx} style={{ aspectRatio: '4 / 3', borderRadius: 8, overflow: 'hidden', border: '1px solid var(--border-gold)' }}>
+                <img src={src} alt={`Frame ${idx + 1}`} style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center 20%', display: 'block' }} />
+              </div>
+            ))}
+          </div>
+          <p style={{ fontSize: '0.68rem', letterSpacing: '0.22em', textTransform: 'uppercase', color: 'var(--accent-gold-bright)', marginBottom: 6 }}>
+            {isBoarding ? 'BOARDING PASS · GATE 01' : 'REEL 02 · SOUNDTRACK & MEMORIES'}
+          </p>
+          <p className="font-display" style={{ fontSize: '1.08rem', fontStyle: 'italic', color: isBoarding ? 'var(--text-primary)' : 'var(--text-on-dark)', lineHeight: 1.7 }}>
+            &ldquo;{wedding.couple.quote}&rdquo;
+          </p>
+        </div>
+      </section>
+    );
+  }
+
+  // CONCEPT G MID-SECTION: 1930s INDOCHINE / BLACK-TIE ARCHITECTURAL PLAQUE
+  if (variant === 'indochine-artdeco') {
+    return (
+      <section className="wedding-section" style={{ paddingTop: 22, paddingBottom: 30 }}>
+        <div
+          style={{
+            maxWidth: 480,
+            margin: '0 auto',
+            padding: '26px 20px',
+            border: '2px solid var(--accent-gold)',
+            background: 'var(--bg-surface)',
+            boxShadow: 'inset 0 0 0 4px rgba(218,179,100,0.16), 0 20px 44px rgba(0,0,0,0.34)',
+            textAlign: 'center',
+          }}
+        >
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 10, marginBottom: 12, color: 'var(--accent-gold-bright)', fontSize: '0.72rem', letterSpacing: '0.22em', textTransform: 'uppercase' }}>
+            <span>◇</span>
+            <span>{wedding.dressCode?.title || 'Timeless Edition'}</span>
+            <span>◇</span>
+          </div>
+          <p className="font-display" style={{ fontSize: '1.14rem', fontStyle: 'italic', color: 'var(--text-on-dark)', lineHeight: 1.8 }}>
+            &ldquo;{wedding.couple.quote}&rdquo;
+          </p>
+          {wedding.dressCode?.colors && (
+            <div style={{ display: 'flex', justifyContent: 'center', gap: 10, marginTop: 16 }}>
+              {wedding.dressCode.colors.map((c) => (
+                <span key={c.name} title={c.name} style={{ width: 20, height: 20, borderRadius: '50%', background: c.hex, border: '1.5px solid var(--accent-gold)' }} />
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
+    );
+  }
+
+  // CONCEPT H MID-SECTION: RETRO VINYL LYRIC SLEEVE
+  if (variant === 'vinyl-music-story') {
+    return (
+      <section className="wedding-section" style={{ paddingTop: 20, paddingBottom: 30 }}>
+        <div
+          className="glass-panel"
+          style={{
+            maxWidth: 480,
+            margin: '0 auto',
+            padding: '22px 20px',
+            borderRadius: 16,
+            textAlign: 'center',
+          }}
+        >
+          <span style={{ fontSize: '0.68rem', letterSpacing: '0.22em', textTransform: 'uppercase', color: '#f7ca98', fontWeight: 700 }}>
+            LINER NOTES · TRACKLIST OF LOVE
+          </span>
+          <p className="font-display" style={{ fontSize: '1.12rem', fontStyle: 'italic', color: '#fcf2e6', margin: '10px 0 12px', lineHeight: 1.75 }}>
+            &ldquo;{wedding.couple.quote}&rdquo;
+          </p>
+          <div style={{ display: 'inline-flex', flexWrap: 'wrap', justifyContent: 'center', gap: 6 }}>
+            {(wedding.music || []).slice(0, 3).map((m, i) => (
+              <span key={m.id || i} style={{ padding: '4px 10px', borderRadius: 999, background: 'rgba(219,150,91,0.16)', border: '1px solid var(--border-gold)', color: '#f7ca98', fontSize: '0.7rem' }}>
+                0{i + 1}. {m.title}
+              </span>
+            ))}
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  // CONCEPT I MID-SECTION: TWILIGHT LAVENDER CONSTELLATION KEEPSAKE
+  if (variant === 'lavender-prism') {
+    return (
+      <section className="wedding-section" style={{ paddingTop: 20, paddingBottom: 30 }}>
+        <div
+          className="glass-panel"
+          style={{
+            maxWidth: 480,
+            margin: '0 auto',
+            padding: '24px 20px',
+            borderRadius: 24,
+            textAlign: 'center',
+          }}
+        >
+          <div style={{ fontSize: '0.72rem', letterSpacing: '0.26em', color: '#ebaac4', textTransform: 'uppercase', marginBottom: 10 }}>
+            ☾ Written In The Stars ☽
+          </div>
+          <p className="font-display" style={{ fontSize: '1.12rem', fontStyle: 'italic', color: '#f7f2ff', lineHeight: 1.78 }}>
+            &ldquo;{wedding.couple.quote}&rdquo;
+          </p>
+        </div>
+      </section>
+    );
+  }
+
   // CONCEPT B MID-SECTION: CEREMONIAL SONG HỶ CHOP & FOLDED EASTERN PROCLAMATION
   if (variant === 'heritage-crimson') {
     const isCrimson = theme.id === 'song-hy-hong-lien';
@@ -109,7 +235,7 @@ export default function LaceStationerySection() {
             <div>Trăm năm tình viên mãn</div>
             <div>Bạc đầu nghĩa phu thê</div>
           </div>
-          <p style={{ marginTop: 12, fontSize: '0.74rem', letterSpacing: '0.24em', color: isCrimson ? '#e9c88a' : '#4a7a64', textTransform: 'uppercase' }}>
+          <p style={{ marginTop: 12, fontSize: 'clamp(0.64rem, 2.5vw, 0.74rem)', letterSpacing: '0.16em', color: isCrimson ? '#e9c88a' : '#4a7a64', textTransform: 'uppercase' }}>
             Bách Niên Giai Lão · {wedding.date.display}
           </p>
         </div>
@@ -125,7 +251,7 @@ export default function LaceStationerySection() {
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 20 }}>
             {[g1, g2].map((src, idx) => (
               <div key={idx} style={{ aspectRatio: '3 / 4', borderRadius: 8, overflow: 'hidden', border: '1px solid var(--border-gold)' }}>
-                <img src={src} alt={`Lookbook ${idx + 1}`} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                <img src={src} alt={`Lookbook ${idx + 1}`} style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center 20%', display: 'block' }} />
               </div>
             ))}
           </div>
@@ -244,7 +370,7 @@ export default function LaceStationerySection() {
               transform: 'rotate(5deg)',
             }}
           >
-            <img src={wedding.heroPhoto} alt="Keepsake Polaroid" style={{ width: '100%', aspectRatio: '3 / 4', objectFit: 'cover', display: 'block', borderRadius: 2 }} />
+            <img src={wedding.heroPhoto} alt="Keepsake Polaroid" style={{ width: '100%', aspectRatio: '3 / 4', objectFit: 'cover', objectPosition: 'center 20%', display: 'block', borderRadius: 2 }} />
           </div>
         </div>
 

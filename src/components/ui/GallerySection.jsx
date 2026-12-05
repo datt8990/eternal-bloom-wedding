@@ -32,106 +32,110 @@ export default function GallerySection() {
         </p>
       </div>
 
-      {/* Editorial Asymmetric Grid */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
-          gap: 20,
-          alignItems: 'stretch',
-        }}
-      >
+      {/* Editorial Non-Overlapping Masonry Grid */}
+      <div className="wedding-gallery-masonry">
         {photos.map((photo, idx) => {
           const isHovered = hoveredId === photo.id;
           return (
-            <button
-              key={photo.id}
-              type="button"
-              onClick={() => setLightboxIndex(idx)}
-              onMouseEnter={() => setHoveredId(photo.id)}
-              onMouseLeave={() => setHoveredId(null)}
-              className="photo-film-frame"
-              style={{
-                padding: 0,
-                background: 'transparent',
-                textAlign: 'left',
-                cursor: 'pointer',
-                aspectRatio: photo.aspect === 'portrait' ? '3 / 4' : '4 / 3',
-                position: 'relative',
-              }}
-            >
-              <img
-                src={photo.src}
-                alt={photo.title}
-                loading="lazy"
+            <div key={photo.id} style={{ breakInside: 'avoid', marginBottom: 20 }}>
+              <button
+                type="button"
+                onClick={() => setLightboxIndex(idx)}
+                onMouseEnter={() => setHoveredId(photo.id)}
+                onMouseLeave={() => setHoveredId(null)}
+                className="photo-film-frame"
                 style={{
-                  transform: isHovered ? 'scale(1.03)' : 'scale(1)',
-                }}
-              />
-
-              {/* Film Gradient Overlay & Hover Caption Reveal */}
-              <div
-                style={{
-                  position: 'absolute',
-                  inset: 0,
-                  background: isHovered
-                    ? 'linear-gradient(180deg, rgba(16,8,12,0.12) 25%, rgba(16,8,12,0.82) 100%)'
-                    : 'linear-gradient(180deg, transparent 55%, rgba(16,8,12,0.62) 100%)',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  justifyContent: 'space-between',
-                  padding: 18,
-                  transition: 'background 0.4s ease',
+                  display: 'block',
+                  width: '100%',
+                  minWidth: 0,
+                  padding: 0,
+                  background: 'transparent',
+                  textAlign: 'left',
+                  cursor: 'pointer',
+                  aspectRatio: photo.aspect === 'portrait' ? '3 / 4' : '4 / 3',
+                  position: 'relative',
+                  overflow: 'hidden',
                 }}
               >
-                <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-                  <span
-                    style={{
-                      width: 34,
-                      height: 34,
-                      borderRadius: '50%',
-                      background: 'rgba(20, 12, 16, 0.55)',
-                      backdropFilter: 'blur(8px)',
-                      border: '1px solid var(--border-gold)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      color: 'var(--accent-gold-bright)',
-                      opacity: isHovered ? 1 : 0.72,
-                      transition: 'opacity 0.3s ease',
-                    }}
-                  >
-                    <ZoomIn size={15} />
-                  </span>
-                </div>
+                <img
+                  src={photo.src}
+                  alt={photo.title}
+                  loading="lazy"
+                  style={{
+                    position: 'absolute',
+                    inset: 0,
+                    width: '100%',
+                    height: '100%',
+                    objectFit: 'cover',
+                    objectPosition: 'center 20%',
+                    transform: isHovered ? 'scale(1.03)' : 'scale(1)',
+                  }}
+                />
 
-                <div>
-                  <h3
-                    className="font-display"
-                    style={{
-                      fontSize: '1.35rem',
-                      fontWeight: 500,
-                      color: '#fff',
-                      lineHeight: 1.2,
-                    }}
-                  >
-                    {photo.title}
-                  </h3>
-                  <p
-                    style={{
-                      fontSize: '0.8rem',
-                      color: 'var(--text-muted-dark)',
-                      marginTop: 4,
-                      opacity: isHovered ? 1 : 0.85,
-                      transform: isHovered ? 'translateY(0)' : 'translateY(3px)',
-                      transition: 'all 0.35s ease',
-                    }}
-                  >
-                    {photo.caption}
-                  </p>
+                {/* Film Gradient Overlay & Hover Caption Reveal */}
+                <div
+                  style={{
+                    position: 'absolute',
+                    inset: 0,
+                    background: isHovered
+                      ? 'linear-gradient(180deg, rgba(16,8,12,0.12) 25%, rgba(16,8,12,0.82) 100%)'
+                      : 'linear-gradient(180deg, transparent 55%, rgba(16,8,12,0.62) 100%)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'space-between',
+                    padding: 18,
+                    transition: 'background 0.4s ease',
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                    <span
+                      style={{
+                        width: 34,
+                        height: 34,
+                        borderRadius: '50%',
+                        background: 'rgba(20, 12, 16, 0.55)',
+                        backdropFilter: 'blur(8px)',
+                        border: '1px solid var(--border-gold)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        color: 'var(--accent-gold-bright)',
+                        opacity: isHovered ? 1 : 0.72,
+                        transition: 'opacity 0.3s ease',
+                      }}
+                    >
+                      <ZoomIn size={15} />
+                    </span>
+                  </div>
+
+                  <div>
+                    <h3
+                      className="font-display"
+                      style={{
+                        fontSize: '1.35rem',
+                        fontWeight: 500,
+                        color: '#fff',
+                        lineHeight: 1.2,
+                      }}
+                    >
+                      {photo.title}
+                    </h3>
+                    <p
+                      style={{
+                        fontSize: '0.8rem',
+                        color: 'var(--text-muted-dark)',
+                        marginTop: 4,
+                        opacity: isHovered ? 1 : 0.85,
+                        transform: isHovered ? 'translateY(0)' : 'translateY(3px)',
+                        transition: 'all 0.35s ease',
+                      }}
+                    >
+                      {photo.caption}
+                    </p>
+                  </div>
                 </div>
-              </div>
-            </button>
+              </button>
+            </div>
           );
         })}
       </div>
